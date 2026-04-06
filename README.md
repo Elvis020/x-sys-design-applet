@@ -34,15 +34,9 @@ X Learning Loop solves that by giving you a tight loop:
 - Supabase/Postgres-backed storage
 - Review scheduling + streak tracking
 
-## Screenshots
+## Demo
 
-Add screenshots in `docs/screenshots/` and wire them here.
-
-```md
-![Capture](docs/screenshots/capture.png)
-![History](docs/screenshots/history.png)
-![Review](docs/screenshots/review.png)
-```
+![X Learning Loop Demo](docs/demo.gif)
 
 ## Architecture
 
