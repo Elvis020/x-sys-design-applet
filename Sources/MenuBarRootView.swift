@@ -91,6 +91,12 @@ struct MenuBarRootView: View {
             } content: {
                 menuLabel("quit", icon: "power")
             }
+
+            HoverRow {
+                AppDelegate.shared?.rebuildAndRestartDev()
+            } content: {
+                menuLabel("rebuild + restart", icon: "arrow.triangle.2.circlepath")
+            }
         }
         .padding(.vertical, 5)
     }

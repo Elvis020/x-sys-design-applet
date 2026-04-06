@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+import re
 
 from sqlalchemy.orm import Session
 
@@ -58,15 +59,12 @@ class ProcessingService:
                 note_id=note.id,
             )
         except Exception as exc:
-            job.error_message = str(exc)
-            if job.attempt_count >= self._max_attempts:
-                job.status = JobStatus.failed
-                job.processed_at = datetime.now(UTC)
-                source_item.status = SourceStatus.failed
-            else:
-                job.status = JobStatus.queued
-                job.processed_at = None
-                source_item.status = SourceStatus.captured
+            job.error_message = self._sanitize_error(str(exc))
+            # In current architecture, there is no separate retry worker that drains queued jobs.
+            # Mark as failed immediately so clients can show the actual provider error.
+            job.status = JobStatus.failed
+            job.processed_at = datetime.now(UTC)
+            source_item.status = SourceStatus.failed
             self._session.commit()
             return ProcessResponse(
                 source_item_id=source_item.id,
@@ -75,3 +73,8 @@ class ProcessingService:
                 source_status=source_item.status,
                 note_id=None,
             )
+
+    @staticmethod
+    def _sanitize_error(message: str) -> str:
+        # Redact API keys from query strings in provider errors.
+        return re.sub(r"key=[^&\s]+", "key=[REDACTED]", message)

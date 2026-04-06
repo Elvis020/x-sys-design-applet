@@ -1,4 +1,5 @@
 import AppKit
+import Foundation
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -28,5 +29,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await AppModel.shared.prepareQuickCapture() }
         }
         quickCapturePanelController?.toggle()
+    }
+
+    func showQuickCapture() {
+        NSApp.activate(ignoringOtherApps: true)
+        Task { await AppModel.shared.prepareQuickCapture() }
+        quickCapturePanelController?.show()
+    }
+
+    func rebuildAndRestartDev() {
+        let cwd = FileManager.default.currentDirectoryPath
+            .replacingOccurrences(of: "'", with: "'\\''")
+
+        let command = """
+        cd '\(cwd)' && \
+        (pkill -f "uvicorn x_learning_loop.main:get_app" || true) && \
+        (killall XLearningLoopMac || true) && \
+        nohup make run-api >/tmp/xlearning-api.log 2>&1 & \
+        sleep 1 && \
+        nohup env XLEARNING_API_BASE_URL=http://127.0.0.1:8000 swift run >/tmp/xlearning-mac.log 2>&1 &
+        """
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-lc", command]
+        try? process.run()
+        NSApp.terminate(nil)
     }
 }

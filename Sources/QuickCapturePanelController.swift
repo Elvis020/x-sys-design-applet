@@ -34,11 +34,13 @@ final class QuickCapturePanelController {
         setPanelFrame(animated: false)
     }
 
-    var isVisible: Bool { panel.isVisible }
+    private var _isShown = false
+    var isVisible: Bool { _isShown }
 
     func toggle() {
-        if panel.isVisible {
+        if _isShown {
             panel.orderOut(nil)
+            _isShown = false
         } else {
             show()
         }
@@ -48,6 +50,7 @@ final class QuickCapturePanelController {
         setPanelFrame(animated: false)
         panel.orderFrontRegardless()
         panel.makeKeyAndOrderFront(nil)
+        _isShown = true
     }
 
     private func setPanelFrame(animated: Bool) {

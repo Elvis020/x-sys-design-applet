@@ -2,180 +2,187 @@
 
 <div align="center">
 
+Turn system-design posts into interview-ready notes and spaced reviews.
+
 ![macOS](https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-6-black?style=flat-square&logo=swift)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-black?style=flat-square&logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-black?style=flat-square)
-
-A spaced repetition system for learning system design from tweets, articles, and technical content.
+![FastAPI](https://img.shields.io/badge/FastAPI-black?style=flat-square)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres-black?style=flat-square&logo=supabase)
 
 </div>
 
----
+## Why This Exists
 
-## What is this?
+You see a strong system-design question on X, save it, and forget it.
 
-X Learning Loop turns content you save into flashcards you can review. Paste a tweet about distributed systems, and it generates concept cards, tradeoffs, and scenarios you can study over time.
+X Learning Loop solves that by giving you a tight loop:
 
-**Capture → Generate → Review → Repeat**
+`Capture -> Generate -> Review -> Repeat`
 
----
+- Capture from desktop (and shortcut on phone)
+- Convert raw prompt text into structured learning notes
+- Generate flashcards automatically
+- Review with keyboard-first flow throughout the day
 
-## Features
+## What You Get
 
-### Capture
-- **Global hotkey**: `Cmd+Shift+X` opens a floating capture panel from anywhere
-- **Clipboard autofill**: Panel auto-fills with your clipboard content
-- **iOS Shortcut**: Capture from your phone via the iOS Shortcut
-
-### AI-Powered Generation
-- Generates 3-7 flashcards per piece of content
-- Three card types: **Concept** (explain), **Tradeoff** (pros/cons), **Scenario** (what-if)
-- Confidence scoring filters low-quality output
-- Swappable AI providers (Gemini, OpenAI, Anthropic)
-
-### Review
-- **SM-2 spaced repetition** algorithm
-- Keyboard-driven: `Space` to reveal, `1/2/3/4` for Again/Hard/Good/Easy
-- Visual key hints on every button
-- Session summary shows your stats after each review
-- Streak tracking to keep you motivated
-
-### History & Organization
-- Tag-based filtering in history view
-- Confidence indicators highlight low-confidence notes
-- "Why this matters" expand on each note
-- Quick copy answer to clipboard
-
----
+- Native macOS menu bar app (SwiftUI + AppKit)
+- FastAPI backend with provider abstraction
+- Gemini 2.5 Flash-Lite as default provider
+- Swappable provider interface (`GeminiProvider` now, stubs ready)
+- Supabase/Postgres-backed storage
+- Review scheduling + streak tracking
 
 ## Screenshots
 
-> _Add your screenshots here_
+Add screenshots in `docs/screenshots/` and wire them here.
 
-```
-┌─────────────────────────────────────────┐
-│  ↑4   [▦] [↺]                          │  ← Streak + Quick access
-├─────────────────────────────────────────┤
-│                                         │
-│  What is a circuit breaker?             │
-│                                         │
-│  ┌─ prompt ─────────────────────────┐  │
-│  │ In distributed systems, what     │  │
-│  │ protects downstream services     │  │
-│  │ when a dependency fails?         │  │
-│  └──────────────────────────────────┘  │
-│                                         │
-│  ┌─ answer ──────────────────────────┐ │
-│  │ A circuit breaker pattern        │ │
-│  │ prevents cascading failures...   │ │
-│  └──────────────────────────────────┘  │
-│                                         │
-│  ┌───────┬───────┬───────┬───────┐    │
-│  │ again │  hard │  good │  easy │    │
-│  │   1   │   2   │   3   │   4   │    │
-│  └───────┴───────┴───────┴───────┘    │
-│                                         │
-└─────────────────────────────────────────┘
+```md
+![Capture](docs/screenshots/capture.png)
+![History](docs/screenshots/history.png)
+![Review](docs/screenshots/review.png)
 ```
 
----
+## Architecture
 
-## Quick Start
+```text
+macOS app / iOS shortcut
+        |
+        v
+   FastAPI API
+        |
+        +--> Processing service --> AI provider (Gemini)
+        |
+        +--> Supabase Postgres (notes, flashcards, reviews, jobs)
+```
+
+Main boundaries:
+
+- `capture_service`: validate + create source + enqueue processing
+- `content_service`: resolve/fallback text for processing
+- `ai_service`: provider selection + structured output validation
+- `note_service`: persist notes + flashcards
+- `review_service`: fetch due cards + apply rating scheduling
+
+## Repo Structure
+
+```text
+x-sys-des-applet/
+├── Sources/                    # macOS app (Swift)
+├── src/x_learning_loop/        # backend app (FastAPI)
+├── supabase/schema.sql         # database schema
+├── docs/                       # architecture + product notes
+├── tests/                      # backend tests
+├── Makefile                    # common dev commands
+└── pyproject.toml              # Python project config
+```
+
+## Local Setup
+
+### 1) Install dependencies
 
 ```bash
-# 1. Clone and setup
-git clone https://github.com/yourusername/x-sys-des-applet.git
-cd x-sys-des-applet
 make setup
+```
 
-# 2. Configure environment
+### 2) Configure environment
+
+```bash
 cp .env.example .env
-# Edit .env with your Supabase and Gemini credentials
+# fill in Supabase + Gemini values
+```
 
-# 3. Start the backend
+### 3) Start backend
+
+```bash
 make run-api
+```
 
-# 4. Run the Mac app (in another terminal)
+### 4) Start macOS app
+
+```bash
 XLEARNING_API_BASE_URL=http://127.0.0.1:8000 make run-mac
 ```
 
-Press `Cmd+Shift+X` to open the capture panel.
+## Core Shortcuts
 
----
+- Global capture: `Cmd+Shift+X` (fallback: `Cmd+Option+X`)
+- Review reveal: `Space`
+- Review ratings: `1/2/3/4` = Again/Hard/Good/Easy
 
-## Environment Variables
+## Configuration
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `SUPABASE_URL` | Your Supabase project URL |
-| `SUPABASE_ANON_KEY` | Supabase anonymous key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service role key (for migrations) |
-| `GEMINI_API_KEY` | Google AI API key |
-| `AI_PROVIDER` | Which provider to use (default: `gemini`) |
+Required env vars (minimum for production):
 
----
+- `DATABASE_URL`
+- `AI_PROVIDER=gemini`
+- `GEMINI_API_KEY`
 
-## Tech Stack
+Common vars:
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | SwiftUI + AppKit (macOS 14+) |
-| **Backend** | FastAPI + SQLAlchemy 2.0 |
-| **Database** | PostgreSQL (Supabase) |
-| **AI** | Gemini 2.5 Flash Lite |
+- `GEMINI_MODEL` (default `gemini-2.5-flash-lite`)
+- `PROCESSING_CONFIDENCE_THRESHOLD`
+- `PROCESSING_MAX_ATTEMPTS`
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
 
----
+## API Surface
 
-## Project Structure
+- `POST /capture`
+- `POST /capture/shortcut`
+- `POST /process/{job_id}`
+- `GET /notes`
+- `GET /notes/source/{source_item_id}`
+- `GET /review/today`
+- `POST /review/{flashcard_id}`
+- `GET /streak`
+- `GET /jobs/{job_id}`
+- `GET /health`
 
-```
-x-sys-des-applet/
-├── Sources/                    # Swift macOS app
-│   ├── AppModel.swift          # Central state management
-│   ├── QuickCaptureWindowView  # Main capture UI
-│   ├── ReviewView.swift        # Flashcard review
-│   └── ...
-├── src/x_learning_loop/        # Python FastAPI backend
-│   ├── main.py                 # Route handlers
-│   ├── services/               # Business logic
-│   └── providers/              # AI provider abstraction
-├── docs/                       # Architecture docs
-└── supabase/                   # Database schema
-```
+## Deploy (Railway)
 
----
+Use this same repo; no separate backend-only repo required.
 
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/capture` | Create a new capture |
-| `GET` | `/notes` | List all notes (optional `?tag=`) |
-| `GET` | `/review/today` | Get due flashcards |
-| `POST` | `/review/{id}` | Submit a review rating |
-| `GET` | `/streak` | Get current streak count |
-
----
-
-## Development
+- Build command: `pip install -e .`
+- Start command:
 
 ```bash
-make setup          # Install dependencies
-make run-api        # Start backend
-make run-mac        # Build & run Mac app
-make test           # Run Python tests
-make db-init        # Initialize database
+uvicorn x_learning_loop.main:get_app --factory --host 0.0.0.0 --port $PORT
 ```
 
----
+Then point the mac app base URL to your Railway domain.
 
-## Changelog
+## iPhone Capture (Current)
 
-See [docs/changelog.md](docs/changelog.md) for feature history.
+Use the iOS Shortcut flow in [`docs/ios-shortcut.md`](docs/ios-shortcut.md).
 
----
+## Roadmap
+
+- iOS Share Extension (replace shortcut-only flow)
+- Better tweet content extraction reliability
+- Review session caps + deeper spaced repetition options
+- Provider expansion (Groq/OpenRouter/Anthropic)
+
+## Development Commands
+
+```bash
+make setup      # install deps
+make run-api    # run backend
+make run-mac    # run mac app
+make test       # run backend tests
+make db-init    # initialize db
+make db-check   # test db connectivity
+```
+
+## Docs
+
+- [Architecture](docs/architecture.md)
+- [Implementation Notes](docs/implementation.md)
+- [Decisions](docs/decisions.md)
+- [Patterns](docs/patterns.md)
+- [Changelog](docs/changelog.md)
 
 ## License
 
