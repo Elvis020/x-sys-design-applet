@@ -25,13 +25,23 @@ final class QuickCapturePanelController {
         panel.isFloatingPanel = true
         panel.level = .floating
         panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .moveToActiveSpace]
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.setContentSize(initialSize)
         panel.minSize = NSSize(width: baseWidth, height: 420)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.contentViewController = hostingController
         setPanelFrame(animated: false)
+    }
+
+    var isVisible: Bool { panel.isVisible }
+
+    func toggle() {
+        if panel.isVisible {
+            panel.orderOut(nil)
+        } else {
+            show()
+        }
     }
 
     func show() {

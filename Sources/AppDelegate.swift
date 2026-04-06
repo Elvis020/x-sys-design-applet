@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.shared = self
         quickCapturePanelController = QuickCapturePanelController(appModel: .shared)
         hotKeyManager = HotKeyManager { [weak self] in
-            self?.showQuickCapture()
+            self?.toggleQuickCapture()
         }
         hotKeyManager?.registerDefaultHotKey()
     }
@@ -21,11 +21,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKeyManager?.unregister()
     }
 
-    func showQuickCapture() {
-        NSApp.activate(ignoringOtherApps: true)
-        quickCapturePanelController?.show()
-        Task {
-            await AppModel.shared.prepareQuickCapture()
+    func toggleQuickCapture() {
+        let isShowing = quickCapturePanelController?.isVisible == true
+        if !isShowing {
+            NSApp.activate(ignoringOtherApps: true)
+            Task { await AppModel.shared.prepareQuickCapture() }
         }
+        quickCapturePanelController?.toggle()
     }
 }
